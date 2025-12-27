@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Health Tracker</title>
+  <style>
+    :root{
+      --bg0:#070a0f;
+      --bg1:#0b1220;
+      --card:#0f1726;
+      --card2:#0b111c;
+      --border:#1e2b40;
+      --border2:#2a3b56;
+
+      --text:#e8eef7;
+      --muted:#a7b6cc;
+
+      --accent:#6aa8ff;
+      --accent2:#9fd6ff;
+
+      --good:#18c07a;
+      --warn:#ffcc66;
+      --bad:#ff6b6b;
+
+      --shadow: 0 18px 50px rgba(0,0,0,.45);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; color:var(--text);
+      background:
+        radial-gradient(1200px 700px at 20% -10%, rgba(106,168,255,.18), transparent 60%),
+        radial-gradient(900px 600px at 110% 10%, rgba(159,214,255,.10), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg0));
+      min-height:100vh;
+    }
+    .wrap{max-width:920px;margin:0 auto;padding:16px}
+    .card{
+      background: linear-gradient(180deg, rgba(15,23,38,.96), rgba(10,15,25,.96));
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:16px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+    }
+    .top{
+      display:flex; gap:12px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap;
+      margin-bottom:12px;
+    }
+    h1{font-size:18px;margin:0;letter-spacing:.2px}
+    .sub{margin:6px 0 0;font-size:13px;color:rgba(232,238,247,.78);line-height:1.35;max-width:60ch}
+    .pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      font-size:12px;
+      padding:8px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(11,17,28,.8);
+      color: rgba(232,238,247,.92);
+      box-shadow: 0 10px 25px rgba(0,0,0,.18);
+    }
+    .pill b{font-weight:700}
+    .pill .dot{
+      width:8px;height:8px;border-radius:999px;background:rgba(167,182,204,.65)
+    }
+    .pill .dot.good{background:var(--good)}
+    .pill .dot.warn{background:var(--warn)}
+    .pill .dot.bad{background:var(--bad)}
+
+    .tabs{
+      display:flex; gap:10px; flex-wrap:wrap;
+      margin: 12px 0 2px;
+      padding: 8px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background: rgba(11,17,28,.65);
+    }
+    .tab{
+      padding:10px 12px;
+      border-radius:14px;
+      border:1px solid transparent;
+      background: transparent;
+      color: rgba(232,238,247,.9);
+      cursor:pointer;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      transition: transform .06s ease, border-color .15s ease, background .15s ease;
+    }
+    .tab:active{transform:translateY(1px)}
+    .tab[aria-selected="true"]{
+      background: rgba(106,168,255,.14);
+      border-color: rgba(106,168,255,.35);
+      color: var(--text);
+    }
+
+    .panel{display:none;margin-top:14px}
+    .panel.active{display:block}
+
+    .grid{display:grid;gap:12px}
+    .split{display:grid;grid-template-columns:1fr;gap:12px}
+    @media(min-width:820px){.split{grid-template-columns:1.2fr .8fr}}
+
+    .sectionTitle{
+      margin:6px 0 4px;
+      font-size:13px;
+      color: rgba(232,238,247,.92);
+      font-weight:700;
+      letter-spacing:.2px;
+    }
+
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .right{justify-content:flex-end}
+
+    input[type="text"], input[type="number"], input[type="date"], textarea{
+      padding:12px;
+      border-radius:14px;
+      border:1px solid var(--border2);
+      background: rgba(11,17,28,.75);
+      color: var(--text);
+      outline:none;
+    }
+    input[type="text"]::placeholder, textarea::placeholder{color:rgba(167,182,204,.75)}
+    input[type="number"]{width:120px}
+    textarea{width:100%; min-height:110px; resize:vertical; line-height:1.35}
+
+    button{
+      padding:12px 12px;
+      border-radius:14px;
+      border:1px solid var(--border2);
+      background: rgba(16,28,45,.9);
+      color: var(--text);
+      cursor:pointer;
+      transition: transform .06s ease, background .15s ease, border-color .15s ease, opacity .15s ease;
+    }
+    button:hover{border-color: rgba(106,168,255,.35)}
+    button:active{transform:translateY(1px)}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .ghost{background: transparent}
+    .danger{
+      border-color: rgba(255,107,107,.35);
+      background: rgba(45,12,20,.75);
+    }
+    .success{
+      border-color: rgba(24,192,122,.35);
+      background: rgba(10,32,24,.8);
+    }
+    .smallbtn{padding:10px 10px}
+
+    .mini{font-size:12px;color:rgba(232,238,247,.72);line-height:1.35}
+    .hr{height:1px;background:rgba(30,43,64,.9);margin:12px 0}
+
+    .list{list-style:none;margin:0;padding:0}
+    .item{
+      display:grid;
+      grid-template-columns: 28px 1fr auto;
+      gap:10px;
+      align-items:center;
+      padding:12px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background: rgba(11,17,28,.72);
+      margin-top:10px;
+    }
+    .item.done .label{text-decoration:line-through;opacity:.7}
+    .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+    .tag{
+      font-size:12px;
+      padding:4px 10px;
+      border-radius:999px;
+      border:1px solid var(--border);
+      background: rgba(7,10,15,.65);
+      color: rgba(232,238,247,.92);
+    }
+    .tag.good{border-color: rgba(24,192,122,.35)}
+    .tag.warn{border-color: rgba(255,204,102,.35)}
+    .tag.bad{border-color: rgba(255,107,107,.35)}
+    .dot{
+      width:10px;height:10px;border-radius:999px;background:rgba(167,182,204,.65)
+    }
+    .dot.good{background:var(--good)}
+    .dot.warn{background:var(--warn)}
+    .dot.bad{background:var(--bad)}
+
+    /* Calendar */
+    .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:10px}
+    .calHead{
+      font-size:12px;color:rgba(232,238,247,.65);
+      text-align:center;
+      padding:6px 0;
+    }
+    .day{
+      border:1px solid var(--border);
+      background: rgba(11,17,28,.72);
+      border-radius:16px;
+      padding:12px;
+      min-height:78px;
+      cursor:pointer;
+      display:flex;
+      flex-direction:column;
+      gap:8px;
+      transition: border-color .15s ease, transform .06s ease;
+    }
+    .day:hover{border-color: rgba(106,168,255,.35)}
+    .day:active{transform:translateY(1px)}
+    .day .num{
+      font-size:12px;
+      color: rgba(232,238,247,.88);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+    .todayBadge{
+      font-size:10px;
+      border:1px solid rgba(106,168,255,.35);
+      padding:2px 8px;
+      border-radius:999px;
+      color: rgba(232,238,247,.86);
+      background: rgba(106,168,255,.10);
+    }
+    .dotrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .noteIcon{
+      font-size:11px;
+      border:1px solid var(--border);
+      padding:2px 8px;
+      border-radius:999px;
+      color: rgba(232,238,247,.78);
+      background: rgba(7,10,15,.55);
+    }
+    .footer{
+      margin-top:10px;
+      font-size:12px;
+      color: rgba(232,238,247,.68);
+      line-height:1.35
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <div>
+          <h1>Health Tracker</h1>
+          <div class="sub">Daily checklist + notes + history + calendar + rewards. Stored locally on this device.</div>
+        </div>
+        <div class="pills">
+          <div class="pill" id="pillDate"><span class="dot"></span> Date: <b>…</b></div>
+          <div class="pill" id="pillPoints">Points: <b>…</b></div>
+          <div class="pill" id="pillOnTrack"><span class="dot"></span> On track: <b>…</b></div>
+        </div>
+      </div>
+
+      <!-- Tabs order: Today, History, Calendar, Rewards -->
+      <div class="tabs" role="tablist" aria-label="Tabs">
+        <button class="tab" role="tab" id="tab-today" aria-selected="true" aria-controls="panel-today">Today</button>
+        <button class="tab" role="tab" id="tab-history" aria-selected="false" aria-controls="panel-history">History</button>
+        <button class="tab" role="tab" id="tab-calendar" aria-selected="false" aria-controls="panel-calendar">Calendar</button>
+        <button class="tab" role="tab" id="tab-rewards" aria-selected="false" aria-controls="panel-rewards">Rewards</button>
+      </div>
+
+      <!-- TODAY -->
+      <div class="panel active" id="panel-today" role="tabpanel" aria-labelledby="tab-today">
+        <div class="split">
+          <div>
+            <div class="row" style="justify-content:space-between">
+              <div class="sectionTitle">Daily checklist</div>
+              <div class="pill" id="pillCompletion">Completion: <b>…</b></div>
+            </div>
+
+            <div class="row">
+              <input type="date" id="datePicker" />
+              <button id="goTodayBtn" class="smallbtn">Go to today</button>
+            </div>
+
+            <ul class="list" id="dailyList"></ul>
+
+            <div class="hr"></div>
+
+            <div class="sectionTitle">Notes for this day</div>
+            <textarea id="dayNote" placeholder="Anything you want to remember about today…"></textarea>
+            <div class="row" style="justify-content:space-between;margin-top:8px">
+              <div class="mini" id="noteStatus">Saved.</div>
+              <button id="clearNoteBtn" class="ghost smallbtn">Clear note</button>
+            </div>
+
+            <div class="hr"></div>
+
+            <div class="sectionTitle">Manage checklist items</div>
+            <div class="row">
+              <input id="newHabitText" type="text" placeholder="Add item (e.g., 30 min walk)" />
+              <input id="newHabitPoints" type="number" min="0" step="1" value="1" />
+              <button id="addHabitBtn">Add</button>
+            </div>
+            <div class="mini">
+              You can edit items later (including points). Editing points will recalculate totals across existing days that include that item.
+            </div>
+
+            <ul class="list" id="habitList"></ul>
+          </div>
+
+          <div>
+            <div class="sectionTitle">On-track rule</div>
+            <div class="mini">A day is “on track” when completed items ÷ total items ≥ threshold.</div>
+
+            <div class="row" style="margin-top:10px">
+              <input id="thresholdInput" type="number" min="0" max="100" step="5" />
+              <button id="saveThresholdBtn" class="smallbtn">Save</button>
+            </div>
+            <div class="mini">Default is 80%.</div>
+
+            <div class="hr"></div>
+
+            <div class="sectionTitle">Quick actions</div>
+            <div class="row">
+              <button id="clearDoneTodayBtn" class="ghost smallbtn">Untick all (this day)</button>
+              <button id="wipeAllBtn" class="danger smallbtn">Reset all data</button>
+            </div>
+
+            <div class="footer">
+              iPhone: Share → Add to Home Screen. Android: Install / Add to Home screen.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="panel" id="panel-history" role="tabpanel" aria-labelledby="tab-history">
+        <div class="row" style="justify-content:space-between">
+          <div class="sectionTitle">History</div>
+          <div class="row right">
+            <button id="histAllBtn" class="smallbtn">All</button>
+            <button id="histOnTrackBtn" class="smallbtn">On track only</button>
+          </div>
+        </div>
+        <div class="mini">Shows days you’ve recorded. Tap “View” to open that day.</div>
+        <ul class="list" id="historyList"></ul>
+      </div>
+
+      <!-- CALENDAR -->
+      <div class="panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div class="sectionTitle" id="calTitle">Calendar</div>
+          <div class="row right">
+            <button id="calPrevBtn" class="smallbtn">◀</button>
+            <button id="calTodayBtn" class="smallbtn">Today</button>
+            <button id="calNextBtn" class="smallbtn">▶</button>
+          </div>
+        </div>
+
+        <div class="cal" id="calGridHead"></div>
+        <div class="cal" id="calGrid"></div>
+
+        <div class="hr"></div>
+        <div class="mini">Tap a day to open it in Today.</div>
+      </div>
+
+      <!-- REWARDS -->
+      <div class="panel" id="panel-rewards" role="tabpanel" aria-labelledby="tab-rewards">
+        <div class="row" style="justify-content:space-between">
+          <div>
+            <div class="sectionTitle">Rewards</div>
+            <div class="mini">Add rewards with a point cost. Redeem when you have enough points.</div>
+          </div>
+          <div class="pill">Available: <b id="availPoints">0</b></div>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <input id="rewardName" type="text" placeholder="Reward (e.g., Massage)" />
+          <input id="rewardCost" type="number" min="0" step="1" value="40" />
+          <button id="addRewardBtn">Add reward</button>
+        </div>
+
+        <ul class="list" id="rewardList"></ul>
+
+        <div class="hr"></div>
+
+        <div class="sectionTitle">Redemption history</div>
+        <ul class="list" id="redeemList"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // -----------------------
+    // Storage + State
+    // -----------------------
+    const KEY = "health_tracker_v3";
+    const DEFAULT_STATE = () => ({
+      version: 3,
+      settings: { onTrackThreshold: 0.8 }, // 80%
+      templates: {},          // id -> {text, points, active}
+      templateOrder: [],      // [id]
+      days: {},               // yyyy-mm-dd -> { items:{id:bool}, meta:{id:{text,points}}, note:"" }
+      rewards: [],            // {id,name,cost}
+      redemptions: []         // {id,rewardId,rewardName,cost,ts}
+    });
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        if(!raw) return seedDefaults(DEFAULT_STATE());
+        const st = JSON.parse(raw);
+        if(!st || typeof st !== "object") return seedDefaults(DEFAULT_STATE());
+
+        st.settings ??= { onTrackThreshold: 0.8 };
+        st.templates ??= {};
+        st.templateOrder ??= [];
+        st.days ??= {};
+        st.rewards ??= [];
+        st.redemptions ??= [];
+        return seedDefaults(st);
+      }catch(e){
+        return seedDefaults(DEFAULT_STATE());
+      }
+    }
+    function saveState(st){ localStorage.setItem(KEY, JSON.stringify(st)); }
+    function uid(){ return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16); }
+
+    function seedDefaults(st){
+      if(!st.templateOrder || st.templateOrder.length === 0){
+        const starters = [
+          ["Sleep on time", 1],
+          ["30 min movement", 1],
+          ["2+ serves veg", 1],
+          ["2L water", 1],
+          ["10 min reset", 1],
+        ];
+        for(const [text, pts] of starters){
+          const id = uid();
+          st.templates[id] = { text, points: pts, active: true };
+          st.templateOrder.push(id);
+        }
+      }
+      return st;
+    }
+
+    // -----------------------
+    // Date helpers
+    // -----------------------
+    function pad2(n){ return String(n).padStart(2,"0"); }
+    function toYMD(d){
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      return `${x.getFullYear()}-${pad2(x.getMonth()+1)}-${pad2(x.getDate())}`;
+    }
+    function fromYMD(ymd){
+      const [y,m,da] = ymd.split("-").map(Number);
+      return new Date(y, m-1, da);
+    }
+    function formatHuman(ymd){
+      const d = fromYMD(ymd);
+      return d.toLocaleDateString(undefined, { weekday:"short", year:"numeric", month:"short", day:"numeric" });
+    }
+
+    // -----------------------
+    // Core: day records
+    // -----------------------
+    function ensureDay(st, ymd){
+      if(st.days[ymd]) {
+        st.days[ymd].note ??= "";
+        st.days[ymd].meta ??= {};
+        st.days[ymd].items ??= {};
+        return;
+      }
+      const items = {};
+      const meta = {};
+      for(const id of st.templateOrder){
+        const t = st.templates[id];
+        if(t && t.active){
+          items[id] = false;
+          meta[id] = { text: t.text, points: Number(t.points)||0 };
+        }
+      }
+      st.days[ymd] = { items, meta, note: "" };
+      saveState(st);
+    }
+
+    function getDayStats(st, ymd){
+      const day = st.days[ymd];
+      if(!day) return { total:0, done:0, ratio:0, points:0, onTrack:false };
+
+      const ids = Object.keys(day.items);
+      const total = ids.length;
+      let done = 0;
+      let points = 0;
+
+      for(const id of ids){
+        if(day.items[id]){
+          done += 1;
+          points += Number(day.meta?.[id]?.points ?? 0);
+        }
+      }
+      const ratio = total > 0 ? done / total : 0;
+      const onTrack = total > 0 ? ratio >= (st.settings.onTrackThreshold ?? 0.8) : false;
+      return { total, done, ratio, points, onTrack };
+    }
+
+    function totalEarnedPoints(st){
+      let sum = 0;
+      for(const ymd of Object.keys(st.days)){
+        sum += getDayStats(st, ymd).points;
+      }
+      return sum;
+    }
+    function totalSpentPoints(st){
+      return st.redemptions.reduce((a,r) => a + (Number(r.cost)||0), 0);
+    }
+    function availablePoints(st){
+      return totalEarnedPoints(st) - totalSpentPoints(st);
+    }
+
+    // When editing a template, update meta across existing days that have that id.
+    function propagateTemplateToDays(st, id){
+      const t = st.templates[id];
+      if(!t) return;
+      for(const ymd of Object.keys(st.days)){
+        const day = st.days[ymd];
+        if(day?.meta?.[id]){
+          day.meta[id].text = t.text;
+          day.meta[id].points = Number(t.points)||0;
+        }
+      }
+    }
+
+    // When deleting a template, remove it from templates + order + all days (items + meta)
+    function deleteTemplateEverywhere(st, id){
+      delete st.templates[id];
+      st.templateOrder = st.templateOrder.filter(x => x !== id);
+      for(const ymd of Object.keys(st.days)){
+        const day = st.days[ymd];
+        if(day?.items?.hasOwnProperty(id)) delete day.items[id];
+        if(day?.meta?.hasOwnProperty(id)) delete day.meta[id];
+      }
+    }
+
+    // -----------------------
+    // Tabs (Today, History, Calendar, Rewards)
+    // -----------------------
+    const tabs = [
+      ["tab-today", "panel-today"],
+      ["tab-history", "panel-history"],
+      ["tab-calendar", "panel-calendar"],
+      ["tab-rewards", "panel-rewards"],
+    ];
+    function setActiveTab(tabId){
+      for(const [tId, pId] of tabs){
+        const t = document.getElementById(tId);
+        const p = document.getElementById(pId);
+        const active = (tId === tabId);
+        t.setAttribute("aria-selected", active ? "true" : "false");
+        p.classList.toggle("active", active);
+      }
+    }
+
+    // -----------------------
+    // UI elements
+    // -----------------------
+    const pillDate = document.getElementById("pillDate");
+    const pillPoints = document.getElementById("pillPoints");
+    const pillOnTrack = document.getElementById("pillOnTrack");
+    const pillCompletion = document.getElementById("pillCompletion");
+
+    const datePicker = document.getElementById("datePicker");
+    const goTodayBtn = document.getElementById("goTodayBtn");
+
+    const dailyList = document.getElementById("dailyList");
+
+    const dayNoteEl = document.getElementById("dayNote");
+    const noteStatus = document.getElementById("noteStatus");
+    const clearNoteBtn = document.getElementById("clearNoteBtn");
+
+    const habitList = document.getElementById("habitList");
+    const newHabitText = document.getElementById("newHabitText");
+    const newHabitPoints = document.getElementById("newHabitPoints");
+    const addHabitBtn = document.getElementById("addHabitBtn");
+
+    const thresholdInput = document.getElementById("thresholdInput");
+    const saveThresholdBtn = document.getElementById("saveThresholdBtn");
+    const clearDoneTodayBtn = document.getElementById("clearDoneTodayBtn");
+    const wipeAllBtn = document.getElementById("wipeAllBtn");
+
+    // History
+    const historyList = document.getElementById("historyList");
+    const histAllBtn = document.getElementById("histAllBtn");
+    const histOnTrackBtn = document.getElementById("histOnTrackBtn");
+
+    // Calendar
+    const calTitle = document.getElementById("calTitle");
+    const calPrevBtn = document.getElementById("calPrevBtn");
+    const calNextBtn = document.getElementById("calNextBtn");
+    const calTodayBtn = document.getElementById("calTodayBtn");
+    const calGridHead = document.getElementById("calGridHead");
+    const calGrid = document.getElementById("calGrid");
+
+    // Rewards
+    const availPointsEl = document.getElementById("availPoints");
+    const rewardName = document.getElementById("rewardName");
+    const rewardCost = document.getElementById("rewardCost");
+    const addRewardBtn = document.getElementById("addRewardBtn");
+    const rewardList = document.getElementById("rewardList");
+    const redeemList = document.getElementById("redeemList");
+
+    // -----------------------
+    // Render
+    // -----------------------
+    let state = loadState();
+    let selectedYMD = toYMD(new Date());
+    let histFilter = "all"; // "all" | "ontrack"
+    let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+    // habit editing state
+    let editingHabitId = null;
+
+    function refreshPills(){
+      ensureDay(state, selectedYMD);
+      const stats = getDayStats(state, selectedYMD);
+
+      pillDate.querySelector(".dot").className = "dot " + (stats.onTrack ? "good" : (stats.total ? "warn" : ""));
+      pillDate.innerHTML = `<span class="dot ${stats.onTrack ? "good" : (stats.total ? "warn" : "")}"></span> Date: <b>${formatHuman(selectedYMD)}</b>`;
+
+      pillPoints.innerHTML = `Points: <b>${availablePoints(state)}</b>`;
+
+      const dotClass = stats.onTrack ? "good" : (stats.total ? "bad" : "");
+      pillOnTrack.innerHTML = `<span class="dot ${dotClass}"></span> On track: <b>${stats.onTrack ? "Yes" : "No"}</b>`;
+
+      const pct = stats.total ? Math.round(stats.ratio * 100) : 0;
+      pillCompletion.innerHTML = `Completion: <b>${pct}%</b>`;
+
+      availPointsEl.textContent = String(availablePoints(state));
+    }
+
+    function renderDaily(){
+      ensureDay(state, selectedYMD);
+      const day = state.days[selectedYMD];
+      datePicker.value = selectedYMD;
+
+      // checklist
+      dailyList.innerHTML = "";
+      const ids = Object.keys(day.items);
+
+      if(ids.length === 0){
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `<div></div><div class="mini">No checklist items for this day. Add items below.</div><div></div>`;
+        dailyList.appendChild(li);
+      } else {
+        for(const id of ids){
+          const meta = day.meta?.[id] ?? { text:"(Unknown item)", points:0 };
+          const done = !!day.items[id];
+
+          const li = document.createElement("li");
+          li.className = "item" + (done ? " done" : "");
+          li.innerHTML = `
+            <input type="checkbox" ${done ? "checked" : ""} aria-label="Mark done" />
+            <div>
+              <div class="label">${escapeHtml(meta.text)}</div>
+              <div class="meta">
+                <span class="tag">+${Number(meta.points)||0} pt</span>
+                ${(!state.templates[id] || state.templates[id].active === false) ? `<span class="tag warn">archived</span>` : ``}
+              </div>
+            </div>
+            <div></div>
+          `;
+
+          const cb = li.querySelector('input[type="checkbox"]');
+          cb.addEventListener("change", () => {
+            day.items[id] = cb.checked;
+            state.days[selectedYMD] = day;
+            saveState(state);
+            refreshAll();
+          });
+
+          dailyList.appendChild(li);
+        }
+      }
+
+      // notes
+      dayNoteEl.value = day.note || "";
+      noteStatus.textContent = "Saved.";
+    }
+
+    function renderHabits(){
+      habitList.innerHTML = "";
+
+      const rows = state.templateOrder
+        .map(id => ({ id, t: state.templates[id] }))
+        .filter(x => x.t);
+
+      if(rows.length === 0){
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `<div></div><div class="mini">No checklist items configured.</div><div></div>`;
+        habitList.appendChild(li);
+        return;
+      }
+
+      for(const {id, t} of rows){
+        const isEditing = (editingHabitId === id);
+
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = isEditing ? `
+          <div></div>
+          <div>
+            <div class="row">
+              <input type="text" id="editText-${id}" value="${escapeAttr(t.text)}" style="flex:1" />
+              <input type="number" id="editPts-${id}" min="0" step="1" value="${Number(t.points)||0}" />
+            </div>
+            <div class="mini" style="margin-top:6px">Edits apply to this item across your tracker.</div>
+          </div>
+          <div class="row right">
+            <button class="success smallbtn" data-action="save">Save</button>
+            <button class="ghost smallbtn" data-action="cancel">Cancel</button>
+          </div>
+        ` : `
+          <div></div>
+          <div>
+            <div>${escapeHtml(t.text)}</div>
+            <div class="meta">
+              <span class="tag">+${Number(t.points)||0} pt</span>
+              <span class="tag ${t.active ? "good" : "warn"}">${t.active ? "active" : "archived"}</span>
+            </div>
+          </div>
+          <div class="row right">
+            <button class="smallbtn" data-action="edit">Edit</button>
+            ${t.active ? `<button class="danger smallbtn" data-action="archive">Archive</button>` : `<button class="success smallbtn" data-action="reactivate">Re-activate</button>`}
+            <button class="danger smallbtn" data-action="delete">Delete</button>
+          </div>
+        `;
+
+        li.addEventListener("click", (e) => {
+          const btn = e.target?.closest?.("button");
+          if(!btn) return;
+          const action = btn.getAttribute("data-action");
+
+          if(action === "edit"){
+            editingHabitId = id;
+            renderHabits();
+            return;
+          }
+          if(action === "cancel"){
+            editingHabitId = null;
+            renderHabits();
+            return;
+          }
+          if(action === "save"){
+            const textEl = li.querySelector(`#editText-${cssEscape(id)}`);
+            const ptsEl  = li.querySelector(`#editPts-${cssEscape(id)}`);
+            const newText = (textEl?.value || "").trim();
+            const newPts = Math.max(0, Number(ptsEl?.value || 0));
+            if(!newText) return;
+
+            state.templates[id].text = newText;
+            state.templates[id].points = Number.isFinite(newPts) ? newPts : 0;
+
+            propagateTemplateToDays(state, id);
+
+            saveState(state);
+            editingHabitId = null;
+            refreshAll();
+            return;
+          }
+          if(action === "archive"){
+            state.templates[id].active = false;
+            saveState(state);
+            refreshAll();
+            return;
+          }
+          if(action === "reactivate"){
+            state.templates[id].active = true;
+            saveState(state);
+            refreshAll();
+            return;
+          }
+          if(action === "delete"){
+            if(!confirm("Delete this item everywhere (including past days)?")) return;
+            deleteTemplateEverywhere(state, id);
+            saveState(state);
+            refreshAll();
+            return;
+          }
+        });
+
+        habitList.appendChild(li);
+      }
+    }
+
+    function renderThreshold(){
+      const pct = Math.round((state.settings.onTrackThreshold ?? 0.8) * 100);
+      thresholdInput.value = String(pct);
+    }
+
+    function renderHistory(){
+      historyList.innerHTML = "";
+
+      const dates = Object.keys(state.days).sort((a,b) => b.localeCompare(a)); // newest first
+      const filtered = dates.filter(ymd => {
+        const stats = getDayStats(state, ymd);
+        return (histFilter === "ontrack") ? stats.onTrack : true;
+      });
+
+      if(filtered.length === 0){
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `<div></div><div class="mini">No days to show.</div><div></div>`;
+        historyList.appendChild(li);
+        return;
+      }
+
+      for(const ymd of filtered){
+        const day = state.days[ymd];
+        const stats = getDayStats(state, ymd);
+        const pct = stats.total ? Math.round(stats.ratio * 100) : 0;
+        const dotClass = stats.total === 0 ? "" : (stats.onTrack ? "good" : (pct >= 50 ? "warn" : "bad"));
+        const note = (day.note || "").trim();
+        const notePreview = note ? note.slice(0, 80) + (note.length > 80 ? "…" : "") : "";
+
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `
+          <div class="dot ${dotClass}"></div>
+          <div>
+            <div>${escapeHtml(formatHuman(ymd))}</div>
+            <div class="meta">
+              <span class="tag">${pct}%</span>
+              <span class="tag">+${stats.points} pt</span>
+              <span class="tag ${stats.onTrack ? "good" : "bad"}">${stats.onTrack ? "on track" : "not on track"}</span>
+              ${note ? `<span class="tag warn">note</span>` : ``}
+            </div>
+            ${notePreview ? `<div class="mini" style="margin-top:6px">${escapeHtml(notePreview)}</div>` : ``}
+          </div>
+          <div class="row right">
+            <button class="smallbtn">View</button>
+          </div>
+        `;
+
+        li.querySelector("button").addEventListener("click", () => {
+          selectedYMD = ymd;
+          setActiveTab("tab-today");
+          refreshAll();
+        });
+
+        historyList.appendChild(li);
+      }
+    }
+
+    function renderCalendar(){
+      // headers (Mon..Sun)
+      calGridHead.innerHTML = "";
+      const heads = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+      for(const h of heads){
+        const d = document.createElement("div");
+        d.className = "calHead";
+        d.textContent = h;
+        calGridHead.appendChild(d);
+      }
+
+      const year = calMonth.getFullYear();
+      const month = calMonth.getMonth();
+      calTitle.textContent = calMonth.toLocaleDateString(undefined, { month:"long", year:"numeric" });
+
+      const first = new Date(year, month, 1);
+      const firstDay = first.getDay(); // Sun=0..Sat=6
+      const offset = (firstDay === 0) ? 6 : (firstDay - 1); // Mon start
+      const daysInMonth = new Date(year, month+1, 0).getDate();
+      const totalCells = Math.ceil((offset + daysInMonth) / 7) * 7;
+
+      calGrid.innerHTML = "";
+      const todayYMD = toYMD(new Date());
+
+      for(let cell=0; cell<totalCells; cell++){
+        const dayNum = cell - offset + 1;
+        const inMonth = dayNum >= 1 && dayNum <= daysInMonth;
+
+        const box = document.createElement("div");
+        box.className = "day";
+
+        if(!inMonth){
+          box.style.opacity = "0.25";
+          box.style.cursor = "default";
+          box.innerHTML = `<div class="num"><span> </span><span> </span></div><div class="dotrow"><span class="dot"></span><span class="mini"> </span></div>`;
+          calGrid.appendChild(box);
+          continue;
+        }
+
+        const ymd = `${year}-${pad2(month+1)}-${pad2(dayNum)}`;
+        const has = !!state.days[ymd];
+        const stats = has ? getDayStats(state, ymd) : { total:0, done:0, ratio:0, points:0, onTrack:false };
+        const pct = stats.total ? Math.round(stats.ratio*100) : 0;
+        const dotClass = stats.total === 0 ? "" : (stats.onTrack ? "good" : (pct >= 50 ? "warn" : "bad"));
+        const isToday = (ymd === todayYMD);
+        const hasNote = !!(state.days[ymd]?.note || "").trim();
+
+        box.innerHTML = `
+          <div class="num">
+            <span>${dayNum}</span>
+            ${isToday ? `<span class="todayBadge">today</span>` : `<span></span>`}
+          </div>
+          <div class="dotrow">
+            <span class="dot ${dotClass}"></span>
+            <span class="mini">${has ? `${pct}% • +${stats.points}pt` : "—"}</span>
+            ${hasNote ? `<span class="noteIcon">note</span>` : ``}
+          </div>
+        `;
+
+        box.addEventListener("click", () => {
+          selectedYMD = ymd;
+          setActiveTab("tab-today");
+          refreshAll();
+        });
+
+        calGrid.appendChild(box);
+      }
+    }
+
+    function renderRewards(){
+      rewardList.innerHTML = "";
+      redeemList.innerHTML = "";
+
+      const avail = availablePoints(state);
+      availPointsEl.textContent = String(avail);
+
+      if(state.rewards.length === 0){
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `<div></div><div class="mini">No rewards yet. Add one above.</div><div></div>`;
+        rewardList.appendChild(li);
+      } else {
+        for(const r of state.rewards){
+          const cost = Number(r.cost)||0;
+          const can = avail >= cost;
+
+          const li = document.createElement("li");
+          li.className = "item";
+          li.innerHTML = `
+            <div></div>
+            <div>
+              <div>${escapeHtml(r.name)}</div>
+              <div class="meta"><span class="tag">${cost} pt</span></div>
+            </div>
+            <div class="row right">
+              <button class="smallbtn ${can ? "success" : "ghost"}" ${can ? "" : "disabled"}>${can ? "Redeem" : "Not enough"}</button>
+              <button class="danger smallbtn">Delete</button>
+            </div>
+          `;
+
+          const [redeemBtn, delBtn] = li.querySelectorAll("button");
+
+          redeemBtn.addEventListener("click", () => {
+            if(!can) return;
+            state.redemptions.unshift({
+              id: uid(),
+              rewardId: r.id,
+              rewardName: r.name,
+              cost,
+              ts: new Date().toISOString()
+            });
+            saveState(state);
+            refreshAll();
+          });
+
+          delBtn.addEventListener("click", () => {
+            state.rewards = state.rewards.filter(x => x.id !== r.id);
+            saveState(state);
+            refreshAll();
+          });
+
+          rewardList.appendChild(li);
+        }
+      }
+
+      if(state.redemptions.length === 0){
+        const li = document.createElement("li");
+        li.className = "item";
+        li.innerHTML = `<div></div><div class="mini">No redemptions yet.</div><div></div>`;
+        redeemList.appendChild(li);
+      } else {
+        for(const red of state.redemptions.slice(0, 30)){
+          const when = new Date(red.ts).toLocaleString();
+          const li = document.createElement("li");
+          li.className = "item";
+          li.innerHTML = `
+            <div></div>
+            <div>
+              <div>${escapeHtml(red.rewardName)}</div>
+              <div class="meta">
+                <span class="tag">-${Number(red.cost)||0} pt</span>
+                <span class="tag">${escapeHtml(when)}</span>
+              </div>
+            </div>
+            <div></div>
+          `;
+          redeemList.appendChild(li);
+        }
+      }
+    }
+
+    function refreshAll(){
+      state = loadState();
+      ensureDay(state, selectedYMD);
+      refreshPills();
+      renderThreshold();
+      renderDaily();
+      renderHabits();
+      renderHistory();
+      renderCalendar();
+      renderRewards();
+    }
+
+    // -----------------------
+    // Notes autosave (debounced)
+    // -----------------------
+    let noteTimer = null;
+    function setNoteStatus(msg){ noteStatus.textContent = msg; }
+    function saveNoteNow(){
+      ensureDay(state, selectedYMD);
+      state.days[selectedYMD].note = dayNoteEl.value || "";
+      saveState(state);
+      setNoteStatus("Saved.");
+      renderHistory();
+      renderCalendar();
+    }
+    dayNoteEl.addEventListener("input", () => {
+      setNoteStatus("Saving…");
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(saveNoteNow, 350);
+    });
+    dayNoteEl.addEventListener("blur", () => {
+      clearTimeout(noteTimer);
+      saveNoteNow();
+    });
+    clearNoteBtn.addEventListener("click", () => {
+      dayNoteEl.value = "";
+      saveNoteNow();
+    });
+
+    // -----------------------
+    // Events
+    // -----------------------
+    // Tabs
+    document.getElementById("tab-today").addEventListener("click", () => setActiveTab("tab-today"));
+    document.getElementById("tab-history").addEventListener("click", () => { setActiveTab("tab-history"); renderHistory(); });
+    document.getElementById("tab-calendar").addEventListener("click", () => { setActiveTab("tab-calendar"); renderCalendar(); });
+    document.getElementById("tab-rewards").addEventListener("click", () => { setActiveTab("tab-rewards"); renderRewards(); });
+
+    // Date picker
+    datePicker.addEventListener("change", () => {
+      const v = datePicker.value;
+      if(v){
+        selectedYMD = v;
+        refreshAll();
+      }
+    });
+    goTodayBtn.addEventListener("click", () => {
+      selectedYMD = toYMD(new Date());
+      refreshAll();
+    });
+
+    // Add habit
+    addHabitBtn.addEventListener("click", () => {
+      const text = (newHabitText.value || "").trim();
+      const pts = Math.max(0, Number(newHabitPoints.value || 0));
+      if(!text) return;
+
+      const id = uid();
+      state.templates[id] = { text, points: Number.isFinite(pts) ? pts : 0, active: true };
+      state.templateOrder.unshift(id);
+
+      // Add it to selected day immediately
+      ensureDay(state, selectedYMD);
+      state.days[selectedYMD].items[id] = false;
+      state.days[selectedYMD].meta[id] = { text, points: state.templates[id].points };
+
+      saveState(state);
+      newHabitText.value = "";
+      newHabitPoints.value = "1";
+      refreshAll();
+    });
+
+    // Threshold
+    saveThresholdBtn.addEventListener("click", () => {
+      const pct = Math.max(0, Math.min(100, Number(thresholdInput.value || 80)));
+      state.settings.onTrackThreshold = pct / 100;
+      saveState(state);
+      refreshAll();
+    });
+
+    // Untick all for selected day
+    clearDoneTodayBtn.addEventListener("click", () => {
+      ensureDay(state, selectedYMD);
+      const day = state.days[selectedYMD];
+      for(const id of Object.keys(day.items)) day.items[id] = false;
+      state.days[selectedYMD] = day;
+      saveState(state);
+      refreshAll();
+    });
+
+    // Wipe all
+    wipeAllBtn.addEventListener("click", () => {
+      if(!confirm("This will delete ALL tracker data on this device. Continue?")) return;
+      localStorage.removeItem(KEY);
+      state = loadState();
+      selectedYMD = toYMD(new Date());
+      calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      editingHabitId = null;
+      refreshAll();
+    });
+
+    // History filter
+    histAllBtn.addEventListener("click", () => { histFilter = "all"; renderHistory(); });
+    histOnTrackBtn.addEventListener("click", () => { histFilter = "ontrack"; renderHistory(); });
+
+    // Calendar navigation
+    calPrevBtn.addEventListener("click", () => {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()-1, 1);
+      renderCalendar();
+    });
+    calNextBtn.addEventListener("click", () => {
+      calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth()+1, 1);
+      renderCalendar();
+    });
+    calTodayBtn.addEventListener("click", () => {
+      calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      renderCalendar();
+    });
+
+    // Add reward
+    addRewardBtn.addEventListener("click", () => {
+      const name = (rewardName.value || "").trim();
+      const cost = Math.max(0, Number(rewardCost.value || 0));
+      if(!name) return;
+
+      state.rewards.unshift({ id: uid(), name, cost });
+      saveState(state);
+
+      rewardName.value = "";
+      rewardCost.value = "40";
+      refreshAll();
+    });
+
+    // -----------------------
+    // Utilities
+    // -----------------------
+    function escapeHtml(s){
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+      }[c]));
+    }
+    function escapeAttr(s){
+      return String(s).replace(/"/g, "&quot;");
+    }
+    function cssEscape(s){
+      // minimal escape for ids with special characters (shouldn’t happen with uid, but safe)
+      return String(s).replace(/[^a-zA-Z0-9\-_]/g, "\\$&");
+    }
+
+    // -----------------------
+    // Init
+    // -----------------------
+    (function init(){
+      selectedYMD = toYMD(new Date());
+      datePicker.value = selectedYMD;
+      calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>
